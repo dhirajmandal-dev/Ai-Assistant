@@ -1,0 +1,21 @@
+import express from "express";
+import cors from 'cors'
+import { chatRequestSchema } from "@ai-assistant/shared";
+
+const app = express();
+app.use(cors({ origin: "http://localhost:3000" }));
+app.use(express.json());
+
+app.get("/health", (req, res) => {
+  res.json({ status: "ok" });
+});
+
+app.post("/test-shared", (req, res) => {
+  const result = chatRequestSchema.safeParse(req.body);
+  if (!result.success) {
+    return res.status(400).json({ error: result.error.issues });
+  }
+  res.json({ message: "Shared schema working", data: result.data });
+});
+
+export default app;
