@@ -11,6 +11,9 @@ export default function Home() {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
+  const [analyzeText, setAnalyzeText] = useState("");
+  const [analyzeResult, setAnalyzeResult] = useState<any>(null);
+  const [analyzeLoading, setAnalyzeLoading] = useState(false);
 
   const sendMessage = async () => {
     if (!input.trim()) return;
@@ -71,9 +74,30 @@ export default function Home() {
           text: "Something went wrong. Check browser console.",
         };
         return updated;
-      })
+      });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const analyze = async () => {
+    if (analyzeText.trim().length < 10) return;
+    setAnalyzeLoading(true);
+    setAnalyzeResult(null);
+
+    try {
+      const res = await fetch("http://localhost:4000/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: analyzeText }),
+      });
+      const data = await res.json();
+      setAnalyzeResult(data);
+    } catch (error) {
+      console.error("Analyze error:", error);
+      setAnalyzeResult({ error: "Backend not running" });
+    } finally {
+      setAnalyzeLoading(false);
     }
   };
 
@@ -102,6 +126,41 @@ export default function Home() {
           Send
         </button>
       </div>
+
+      <hr style={{ margin: "40px 0" }} />
+      <h2>Analyze Text</h2>
+      <textarea
+        value={analyzeText}
+        onChange={(e) => setAnalyzeText(e.target.value)}
+        placeholder="Paste any paragraph here..."
+        rows={5}
+        style={{ width: "100%", padding: 10 }}
+      />
+      <button
+        onClick={analyze}
+        disabled={analyzeLoading}
+        style={{ marginTop: 8 }}
+      >
+        {analyzeLoading ? "Analyzing..." : "Analyze"}
+      </button>
+
+      {analyzeResult && !analyzeResult.error && (
+        <div style={{ marginTop: 20 }}>
+          <p>
+            <strong>Title:</strong> {analyzeResult.title}
+          </p>
+          <p>
+            <strong>Summary:</strong> {analyzeResult.summary}
+          </p>
+          <p>
+            <strong>Category:</strong> {analyzeResult.category}
+          </p>
+          <p>
+            <strong>Keywords:</strong> {analyzeResult.keywords?.join(", ")}
+          </p>
+        </div>
+      )}
+      {analyzeResult?.error && <p>{analyzeResult.error}</p>}
     </main>
   );
 }
