@@ -1,6 +1,7 @@
 import express from "express";
 import cors from 'cors'
 import { chatRequestSchema } from "@ai-assistant/shared";
+import chatRouter from "./modules/chat/chat.routes.js";
 
 const app = express();
 app.use(cors({ origin: "http://localhost:3000" }));
@@ -17,5 +18,8 @@ app.post("/test-shared", (req, res) => {
   }
   res.json({ message: "Shared schema working", data: result.data });
 });
+
+app.use("/chat", chatRouter);
+
 
 export default app;
