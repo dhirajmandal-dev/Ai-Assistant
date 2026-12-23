@@ -16,7 +16,7 @@ export default function Home() {
     if (!input.trim()) return;
 
     const userMessage: Message = { role: "user", text: input };
-    setMessages((prev) => [...prev, userMessage]);
+    setMessages((prev) => [...prev, userMessage, { role: "ai", text: "" }]);
     setInput("");
     setLoading(true);
 
@@ -26,13 +26,52 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: userMessage.text }),
       });
-      const data = await res.json();
-      setMessages((prev) => [...prev, { role: "ai", text: data.reply }]);
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        { role: "ai", text: "Backend not running" },
-      ]);
+
+      if (!res.body) throw new Error("No stream");
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split("\n\n");
+        buffer = parts.pop() || "";
+
+        for (const part of parts) {
+          const line = part.trim();
+          if (!line.startsWith("data:")) continue;
+
+          const data = line.replace("data:", "").trim();
+          if (data === "[DONE]") continue;
+
+          const parsed = JSON.parse(data);
+          if (parsed.text) {
+            setMessages((prev) => {
+              const updated = [...prev];
+              const last = updated[updated.length - 1];
+              updated[updated.length - 1] = {
+                ...last,
+                text: last.text + parsed.text,
+              };
+              return updated;
+            });
+          }
+        }
+      }
+    } catch (error) {
+      console.error("Chat error:", error);
+      setMessages((prev) => {
+        const updated = [...prev];
+        updated[updated.length - 1] = {
+          role: "ai",
+          text: "Something went wrong. Check browser console.",
+        };
+        return updated;
+      })
     } finally {
       setLoading(false);
     }
