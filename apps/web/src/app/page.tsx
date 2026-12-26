@@ -14,6 +14,9 @@ export default function Home() {
   const [analyzeText, setAnalyzeText] = useState("");
   const [analyzeResult, setAnalyzeResult] = useState<any>(null);
   const [analyzeLoading, setAnalyzeLoading] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadResult, setUploadResult] = useState<any>(null);
+  const [uploading, setUploading] = useState(false);
 
   const sendMessage = async () => {
     if (!input.trim()) return;
@@ -101,6 +104,29 @@ export default function Home() {
     }
   };
 
+  const uploadPdf = async () => {
+    if (!selectedFile) return;
+    setUploading(true);
+    setUploadResult(null);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", selectedFile);
+
+      const res = await fetch("http://localhost:4000/documents/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      setUploadResult(data);
+    } catch (error) {
+      console.error("Upload error:", error);
+      setUploadResult({ error: "Backend not running" });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   return (
     <main style={{ padding: 40, maxWidth: 700, margin: "0 auto" }}>
       <h1>AI Assistant</h1>
@@ -161,6 +187,29 @@ export default function Home() {
         </div>
       )}
       {analyzeResult?.error && <p>{analyzeResult.error}</p>}
+
+      <hr style={{ margin: "40px 0" }} />
+      <h2>Upload PDF</h2>
+      <input
+        type="file"
+        accept="application/pdf"
+        onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+      />
+      <button
+        onClick={uploadPdf}
+        disabled={!selectedFile || uploading}
+        style={{ marginLeft: 8 }}
+      >
+        {uploading ? "Uploading..." : "Upload"}
+      </button>
+
+      {uploadResult && !uploadResult.error && (
+        <p style={{ marginTop: 12 }}>
+          Uploaded: {uploadResult.title} | Chunks: {uploadResult.totalChunks} |
+          Characters: {uploadResult.totalCharacters}
+        </p>
+      )}
+      {uploadResult?.error && <p>{uploadResult.error}</p>}
     </main>
   );
 }
