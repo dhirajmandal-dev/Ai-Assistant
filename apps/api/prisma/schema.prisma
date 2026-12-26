@@ -1,0 +1,27 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+    provider = "postgresql"
+}
+
+model Document {
+    id        String   @id @default(cuid())
+    title     String
+    chunks    Chunk[]
+    createdAt DateTime @default(now())
+}
+
+model Chunk {
+    id         String                      @id @default(cuid())
+    documentId String
+    document   Document                    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+    content    String
+    embedding  Unsupported("vector(768)")?
+    chunkIndex Int
+    createdAt  DateTime                    @default(now())
+
+    @@index([documentId])
+}

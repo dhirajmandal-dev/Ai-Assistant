@@ -3,13 +3,14 @@ import cors from 'cors'
 import { chatRequestSchema } from "@ai-assistant/shared";
 import chatRouter from "./modules/chat/chat.routes.js";
 import analyzeRouter from "./modules/analyze/analyze.routes.js";
-
+import {prisma}  from "./config/prisma.js"
 const app = express();
 app.use(cors({ origin: "http://localhost:3000" }));
 app.use(express.json());
 
-app.get("/health", (req, res) => {
-  res.json({ status: "ok" });
+app.get("/health", async(req, res) => {
+  await prisma.$queryRaw`SELECT 1`;
+  res.json({ status: "ok", database: "connected" });
 });
 
 app.post("/test-shared", (req, res) => {
