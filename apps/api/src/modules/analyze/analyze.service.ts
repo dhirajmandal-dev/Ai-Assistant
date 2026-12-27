@@ -7,7 +7,7 @@ const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
 export const analyzeText = async (text: string) => {
   const response = await ai.models.generateContent({
     model: env.GEMINI_MODEL,
-    contents: `Analyze this text and give title, summary, keywords and category.\n\nText:\n${text}`,
+    contents: `Analyze this text and give title, summary, maximum 5 keywords and category.\n\nText:\n${text}`,
     config: {
       temperature: 0.2,
       responseMimeType: "application/json",
@@ -34,6 +34,11 @@ export const analyzeText = async (text: string) => {
   if (!rawText) throw new Error("Empty AI response");
 
   const parsedJson = JSON.parse(rawText);
+
+  if (Array.isArray(parsedJson.keywords)) {
+    parsedJson.keywords = parsedJson.keywords.slice(0, 5);
+  }
+
   const result = analyzeResponseSchema.safeParse(parsedJson);
 
   if (!result.success) {
