@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { processPdfUpload } from "./document.service.js";
+import { searchSimilarChunks } from "./document.search.js";
 
 export const uploadDocumentController = async (
   req: Request,
@@ -15,5 +16,24 @@ export const uploadDocumentController = async (
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Failed to process PDF" });
+  }
+};
+
+export const searchDocumentController = async (
+  req: Request,
+  res: Response
+) => {
+  const { question } = req.body;
+
+  if (!question || typeof question !== "string") {
+    return res.status(400).json({ error: "Question is required" });
+  }
+
+  try {
+    const results = await searchSimilarChunks(question);
+    res.json({ question, results });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Search failed" });
   }
 };

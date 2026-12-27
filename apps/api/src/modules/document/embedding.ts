@@ -3,13 +3,16 @@ import { env } from "../../config/env.js";
 
 const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY })
 
-export const generateEmbedding = async (test: string) => {
+export const generateEmbedding = async (
+    test: string,
+    taskType: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY" = "RETRIEVAL_DOCUMENT"
+) => {
     const response = await ai.models.embedContent({
         model: env.GEMINI_EMBeDDING_MODEL,
         contents: test,
         config: {
             outputDimensionality: 768,
-            taskType: "RETRIEVAL_DOCUMENT"
+            taskType
         }
     })
 
