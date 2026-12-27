@@ -1,6 +1,6 @@
 import { Router } from "express";
 import multer from "multer";
-import { searchDocumentController, uploadDocumentController } from "./document.controller.js";
+import { askDocumentController, searchDocumentController, uploadDocumentController } from "./document.controller.js";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -18,4 +18,5 @@ const documentRouter = Router();
 
 documentRouter.post("/upload", upload.single("file"), uploadDocumentController);
 documentRouter.post("/search", searchDocumentController);
+documentRouter.post("/ask", askDocumentController);
 export default documentRouter;
