@@ -17,6 +17,9 @@ export default function Home() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadResult, setUploadResult] = useState<any>(null);
   const [uploading, setUploading] = useState(false);
+  const [ragQuestion, setRagQuestion] = useState("");
+  const [ragResult, setRagResult] = useState<any>(null);
+  const [ragLoading, setRagLoading] = useState(false);
 
   const sendMessage = async () => {
     if (!input.trim()) return;
@@ -127,6 +130,27 @@ export default function Home() {
     }
   };
 
+  const askDocument = async () => {
+    if (!ragQuestion.trim()) return;
+    setRagLoading(true);
+    setRagResult(null);
+
+    try {
+      const res = await fetch("http://localhost:4000/documents/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: ragQuestion }),
+      });
+      const data = await res.json();
+      setRagResult(data);
+    } catch (error) {
+      console.error("RAG error:", error);
+      setRagResult({ error: "Backend not running" });
+    } finally {
+      setRagLoading(false);
+    }
+  };
+
   return (
     <main style={{ padding: 40, maxWidth: 700, margin: "0 auto" }}>
       <h1>AI Assistant</h1>
@@ -210,6 +234,39 @@ export default function Home() {
         </p>
       )}
       {uploadResult?.error && <p>{uploadResult.error}</p>}
+
+      <hr style={{ margin: "40px 0" }} />
+      <h2>Ask Document</h2>
+      <div style={{ display: "flex", gap: 8 }}>
+        <input
+          value={ragQuestion}
+          onChange={(e) => setRagQuestion(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && askDocument()}
+          placeholder="Ask from uploaded PDF..."
+          style={{ flex: 1, padding: 10 }}
+        />
+        <button onClick={askDocument} disabled={ragLoading}>
+          {ragLoading ? "Asking..." : "Ask"}
+        </button>
+      </div>
+
+      {ragResult && !ragResult.error && (
+        <div style={{ marginTop: 20 }}>
+          <p>
+            <strong>Answer:</strong> {ragResult.answer}
+          </p>
+          <p>
+            <strong>Sources:</strong>{" "}
+            {ragResult.sources
+              ?.map(
+                (source: any) =>
+                  `Chunk ${source.chunkIndex} (distance ${source.distance.toFixed(3)})`,
+              )
+              .join(", ")}
+          </p>
+        </div>
+      )}
+      {ragResult?.error && <p>{ragResult.error}</p>}
     </main>
   );
 }
