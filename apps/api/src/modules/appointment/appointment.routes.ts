@@ -1,8 +1,9 @@
 import { Router } from "express";
-import { decideToolController } from "./appointment.controller.js";
+import { appointmentChatController, decideToolController } from "./appointment.controller.js";
 
 const appointmentRouter = Router();
 
 appointmentRouter.post("/decide", decideToolController);
+appointmentRouter.post("/chat", appointmentChatController);
 
 export default appointmentRouter;

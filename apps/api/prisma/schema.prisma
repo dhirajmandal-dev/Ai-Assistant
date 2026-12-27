@@ -1,6 +1,6 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+    provider = "prisma-client"
+    output   = "../src/generated/prisma"
 }
 
 datasource db {
@@ -24,4 +24,14 @@ model Chunk {
     createdAt  DateTime                    @default(now())
 
     @@index([documentId])
+}
+
+model Appointment {
+    id           String   @id @default(cuid())
+    customerName String?
+    service      String
+    date         String
+    time         String
+    status       String   @default("BOOKED")
+    createdAt    DateTime @default(now())
 }
