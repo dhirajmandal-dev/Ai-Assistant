@@ -6,6 +6,7 @@ import analyzeRouter from "./modules/analyze/analyze.routes.js";
 import {prisma}  from "./config/prisma.js"
 import documentRouter from "./modules/document/document.routes.js";
 import appointmentRouter from "./modules/appointment/appointment.routes.js";
+import agentRouter from "./modules/agent/agent.routes.js";
 const app = express();
 app.use(cors({ origin: "http://localhost:3000" }));
 app.use(express.json());
@@ -27,5 +28,6 @@ app.use("/chat", chatRouter);
 app.use("/analyze", analyzeRouter);
 app.use("/documents", documentRouter);
 app.use("/appointment", appointmentRouter);
+app.use("/agent", agentRouter);
 
 export default app;
