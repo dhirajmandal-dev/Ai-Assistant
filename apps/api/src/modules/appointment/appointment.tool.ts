@@ -6,7 +6,7 @@ const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
 const bookAppointmentTool = {
   name: "bookAppointment",
   description:
-    "Book an appointment for a service. Use this only when user clearly asks to book an appointment.",
+    "Book an appointment for a service. Use this only when user clearly asks to book an appointment and gives service, date, and time. Never invent missing date or time.",
   parameters: {
     type: Type.OBJECT,
     properties: {
@@ -38,7 +38,7 @@ export const decideToolCall = async (message: string) => {
     model: env.GEMINI_MODEL,
     contents: message,
     config: {
-      systemInstruction: `You are an assistant. Today date is ${today}. If user asks to book appointment, call bookAppointment tool. Otherwise answer normally.`,
+      systemInstruction: `You are an assistant. Today date is ${today}. If user asks to book appointment and gives service, date, and time, call bookAppointment tool. If date or time is missing, do not call tool. Ask user for missing date or time. Never invent date or time. Otherwise answer normally.`,
       temperature: 0,
       tools: [{ functionDeclarations: [bookAppointmentTool] }],
     },
