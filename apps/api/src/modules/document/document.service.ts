@@ -1,6 +1,7 @@
 import { extractText, getDocumentProxy } from "unpdf";
 import { prisma } from "../../config/prisma.js";
 import { chunkText } from "./chunking.js";
+import { generateEmbedding } from "./embedding.js";
 
 export const processPdfUpload = async (
   fileBuffer: Buffer,
@@ -26,9 +27,20 @@ export const processPdfUpload = async (
       },
     },
     include: {
+      chunks: { select: { id: true, content: true } },
       _count: { select: { chunks: true } },
     },
   });
+
+  for (const chunk of document.chunks) {
+    const embedding = await generateEmbedding(chunk.content)
+    const vectorText = `[${embedding.join(",")}]`
+
+    await prisma.$executeRaw`
+    UPDATE "Chunk"
+    SET embedding = ${vectorText}::vector 
+    WHERE id = ${chunk.id}`
+  }
 
   return {
     id: document.id,
