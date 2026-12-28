@@ -5,8 +5,11 @@ const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
 
 const searchDocumentsTool = {
   name: "searchDocuments",
-  description:
-    "Search uploaded documents for information. Use ONLY when user asks a question about document content, policy, rules, leave, notice period, or company information. Do NOT use when user wants to book an appointment.",
+  description: `
+Search uploaded documents for information.
+Use only when user asks question about document content, policy, rules, or company information.
+Do not use when user wants to create support ticket or check ticket status.
+  `,
   parameters: {
     type: Type.OBJECT,
     properties: {
@@ -19,59 +22,44 @@ const searchDocumentsTool = {
   },
 };
 
-const bookAppointmentTool = {
-  name: "bookAppointment",
-  description:
-    "Book an appointment for a service. Use only when user clearly asks to book and gives service, date, and time. If user wants appointment but date or time is missing, do NOT call any tool. Ask user for missing date and time in text. Never invent missing date or time.",
+const createTicketTool = {
+  name: "createTicket",
+  description: `
+Create a support ticket for user issue.
+Use only when user clearly asks to create ticket, or user confirms ticket creation after agent offers it.
+Email is required for ticket creation. If email is missing, ask user for email and do not call tool.
+Do not use for document questions.
+Do not use only because user reported a problem. First help, then ask confirmation.
+Never invent issue details. Ask user if title or description is missing.
+  `,
   parameters: {
     type: Type.OBJECT,
     properties: {
-      customerName: { type: Type.STRING, description: "Name of the customer" },
-      service: { type: Type.STRING, description: "Service name" },
-      date: { type: Type.STRING, description: "Date in YYYY-MM-DD format" },
-      time: { type: Type.STRING, description: "Time in HH:MM 24-hour format" },
+      title: { type: Type.STRING, description: "Short issue title" },
+      description: { type: Type.STRING, description: "Full issue description" },
+      priority: { type: Type.STRING, description: "LOW, MEDIUM, or HIGH" },
+      email: { type: Type.STRING, description: "User email if given" },
     },
-    required: ["service", "date", "time"],
+    required: ["title", "description", "email"],
   },
 };
 
-type HistoryMessage = {
-  role: string;
-  content: string;
-};
-
-export const decideAgentTool = async (
-  message: string,
-  history: HistoryMessage[] = []
-) => {
-  const today = new Date().toISOString().slice(0, 10);
-
-  const response = await ai.models.generateContent({
-    model: env.GEMINI_MODEL,
-    contents: [
-      ...history.map((item) => ({
-        role: item.role === "assistant" ? "model" : "user",
-        parts: [{ text: item.content }],
-      })),
-      { role: "user", parts: [{ text: message }] },
-    ],
-    config: {
-      systemInstruction: `You are an agent assistant. Today date is ${today}. If user asks question about document or policy, use searchDocuments. If user wants to book appointment and gives service, date, and time, use bookAppointment. If user wants appointment but date or time is missing, ask for missing information in text and do not call any tool. Never invent date or time. Answer in simple English.`,
-      temperature: 0,
-      tools: [
-        { functionDeclarations: [searchDocumentsTool, bookAppointmentTool] },
-      ],
+const checkTicketStatusTool = {
+  name: "checkTicketStatus",
+  description: `
+Check status of existing support ticket.
+Use when user asks ticket status and gives ticket id or email.
+Do not use when user wants to create new ticket.
+Never invent ticket id or email.
+  `,
+  parameters: {
+    type: Type.OBJECT,
+    properties: {
+      ticketId: { type: Type.STRING, description: "Ticket id if given" },
+      email: { type: Type.STRING, description: "User email if given" },
     },
-  });
-
-  const functionCalls = response.functionCalls;
-
-  return {
-    text: functionCalls?.length ? undefined : response.text,
-    functionCalls,
-  };
+  },
 };
-
 
 export const generateAgentStep = async (contents: any[]) => {
   return ai.models.generateContent({
@@ -79,18 +67,29 @@ export const generateAgentStep = async (contents: any[]) => {
     contents,
     config: {
       systemInstruction: `
-          You are an agent assistant.
-          Today date is ${new Date().toISOString().slice(0, 10)}.
-          If user asks question about document or policy, use searchDocuments.
-          If user wants to book appointment and gives service, date, and time, use bookAppointment.
-          If user wants appointment but date or time is missing, ask for missing information in text and do not call any tool.
-          If user asks multiple things, use tools for each thing.
-          After tool results come, give final answer in simple English covering all results.
-          Never invent date or time.
-          `,
+You are a support agent assistant.
+Today date is ${new Date().toISOString().slice(0, 10)}.
+If user asks question about document or policy, use searchDocuments.
+If user clearly asks to create ticket and gives issue details, use createTicket.
+If user only reports a problem, first try to help using searchDocuments.
+After giving solution, ask if issue is solved or user wants support ticket.
+If document answer is not found, offer to create support ticket and wait for user confirmation.
+Do not create ticket without user confirmation, unless user clearly asked to create ticket.
+If user asks ticket status with ticket id or email, use checkTicketStatus.
+If required information is missing, ask user in text and do not call any tool.
+If user asks multiple things, use tools for each thing.
+After tool results come, give final answer in simple English covering all results.
+Never invent ticket id, email, or issue details.
+      `,
       temperature: 0,
       tools: [
-        { functionDeclarations: [searchDocumentsTool, bookAppointmentTool] },
+        {
+          functionDeclarations: [
+            searchDocumentsTool,
+            createTicketTool,
+            checkTicketStatusTool,
+          ],
+        },
       ],
     },
   });

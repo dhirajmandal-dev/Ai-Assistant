@@ -3,11 +3,11 @@ import { prisma } from "../../config/prisma.js";
 import { generateAgentStep } from "./agent.tool.js";
 import { askDocument } from "../document/document.rag.js";
 
-const bookAppointmentSchema = z.object({
-  customerName: z.string().min(2).optional(),
-  service: z.string().min(2),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  time: z.string().regex(/^\d{2}:\d{2}$/),
+const createTicketSchema = z.object({
+  title: z.string().min(5),
+  description: z.string().min(10),
+  priority: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
+  email: z.email(),
 });
 
 const executeTool = async (toolCall: any, message: string) => {
@@ -17,29 +17,36 @@ const executeTool = async (toolCall: any, message: string) => {
     return { tool: "searchDocuments", answer: ragResult.answer, sources: ragResult.sources };
   }
 
-  if (toolCall.name === "bookAppointment") {
-    const parsed = bookAppointmentSchema.safeParse(toolCall.args);
+  if (toolCall.name === "createTicket") {
+    const parsed = createTicketSchema.safeParse(toolCall.args);
 
     if (!parsed.success) {
-      return { tool: "bookAppointment", error: "Missing or invalid service, date, or time." };
+      return { tool: "createTicket", error: "Missing or invalid ticket details. Title, description, and valid email are required. Ask user for missing information." };
     }
 
-    const appointmentDateTime = new Date(`${parsed.data.date}T${parsed.data.time}:00`);
+    const ticket = await prisma.ticket.create({ data: parsed.data });
+    return { tool: "createTicket", ticket };
+  }
 
-    if (appointmentDateTime < new Date()) {
-      return { tool: "bookAppointment", error: "Appointment date and time is in the past. Ask user for future date and time." };
+  if (toolCall.name === "checkTicketStatus") {
+    const { ticketId, email } = toolCall.args || {};
+
+    if (!ticketId && !email) {
+      return { tool: "checkTicketStatus", error: "Ticket id or email is missing. Ask user." };
     }
 
-    const existing = await prisma.appointment.findFirst({
-      where: { date: parsed.data.date, time: parsed.data.time, status: "BOOKED" },
-    });
+    const ticket = ticketId
+      ? await prisma.ticket.findUnique({ where: { id: ticketId } })
+      : await prisma.ticket.findFirst({
+        where: { email },
+        orderBy: { createdAt: "desc" },
+      });
 
-    if (existing) {
-      return { tool: "bookAppointment", error: "This time slot is already booked." };
+    if (!ticket) {
+      return { tool: "checkTicketStatus", error: "Ticket not found." };
     }
 
-    const appointment = await prisma.appointment.create({ data: parsed.data });
-    return { tool: "bookAppointment", appointment };
+    return { tool: "checkTicketStatus", ticket };
   }
 
   return { tool: toolCall.name, error: "Unknown tool." };
