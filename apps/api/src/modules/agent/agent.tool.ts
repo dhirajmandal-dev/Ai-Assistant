@@ -6,7 +6,7 @@ const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
 const searchDocumentsTool = {
   name: "searchDocuments",
   description:
-    "Search uploaded documents for information. Use when user asks question about document, policy, rules, or company information.",
+    "Search uploaded documents for information. Use ONLY when user asks a question about document content, policy, rules, leave, notice period, or company information. Do NOT use when user wants to book an appointment.",
   parameters: {
     type: Type.OBJECT,
     properties: {
@@ -22,7 +22,7 @@ const searchDocumentsTool = {
 const bookAppointmentTool = {
   name: "bookAppointment",
   description:
-    "Book an appointment for a service. Use only when user clearly asks to book and gives service, date, and time. Never invent missing date or time.",
+    "Book an appointment for a service. Use only when user clearly asks to book and gives service, date, and time. If user wants appointment but date or time is missing, do NOT call any tool. Ask user for missing date and time in text. Never invent missing date or time.",
   parameters: {
     type: Type.OBJECT,
     properties: {
@@ -35,14 +35,28 @@ const bookAppointmentTool = {
   },
 };
 
-export const decideAgentTool = async (message: string) => {
+type HistoryMessage = {
+  role: string;
+  content: string;
+};
+
+export const decideAgentTool = async (
+  message: string,
+  history: HistoryMessage[] = []
+) => {
   const today = new Date().toISOString().slice(0, 10);
 
   const response = await ai.models.generateContent({
     model: env.GEMINI_MODEL,
-    contents: message,
+    contents: [
+      ...history.map((item) => ({
+        role: item.role === "assistant" ? "model" : "user",
+        parts: [{ text: item.content }],
+      })),
+      { role: "user", parts: [{ text: message }] },
+    ],
     config: {
-      systemInstruction: `You are an agent assistant. Today date is ${today}. Use searchDocuments for document questions. Use bookAppointment only when user asks to book and gives service, date, and time. If date or time is missing, ask user. Never invent. Answer in simple English.`,
+      systemInstruction: `You are an agent assistant. Today date is ${today}. If user asks question about document or policy, use searchDocuments. If user wants to book appointment and gives service, date, and time, use bookAppointment. If user wants appointment but date or time is missing, ask for missing information in text and do not call any tool. Never invent date or time. Answer in simple English.`,
       temperature: 0,
       tools: [
         { functionDeclarations: [searchDocumentsTool, bookAppointmentTool] },

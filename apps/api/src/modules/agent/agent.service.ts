@@ -10,11 +10,52 @@ const bookAppointmentSchema = z.object({
   time: z.string().regex(/^\d{2}:\d{2}$/),
 });
 
-export const handleAgentMessage = async (message: string) => {
-  const result = await decideAgentTool(message);
+export const handleAgentMessage = async (
+  message: string,
+  conversationId?: string
+) => {
+
+  const conversation = conversationId ?
+    await prisma.conversation.findUnique({
+      where: { id: conversationId }
+    }) : await prisma.conversation.create({ data: {} })
+
+  if (!conversation) {
+    return { type: "text", text: "Conversation not found." }
+  }
+
+  const previousMessages = await prisma.message.findMany({
+    where: {
+      conversationId: conversation.id,
+    },
+    orderBy: { createdAt: "asc" },
+    take: 10
+  })
+
+  await prisma.message.create({
+    data: {
+      conversationId: conversation.id,
+      role: "user",
+      content: message
+    }
+  })
+
+  const result = await decideAgentTool(message, previousMessages);
+
 
   if (!result.functionCalls?.length) {
-    return { type: "text", text: result.text };
+    await prisma.message.create({
+      data: {
+        conversationId: conversation.id,
+        role: "assistant",
+        content: result.text || "",
+      },
+    });
+    return {
+      type: "text",
+      text: result.text,
+      conversationId: conversation.id
+    };
   }
 
   const toolCall = result.functionCalls[0];
@@ -22,7 +63,21 @@ export const handleAgentMessage = async (message: string) => {
   if (toolCall.name === "searchDocuments") {
     const question = (toolCall.args as any)?.question || message;
     const ragResult = await askDocument(question);
-    return { type: "tool", tool: "searchDocuments", ...ragResult };
+    await prisma.message.create({
+      data: {
+        conversationId: conversation.id,
+        role: "assistant",
+        content: ragResult.answer ||
+          ""
+      },
+    });
+
+    return {
+      type: "tool",
+      tool: "searchDocuments",
+      ...ragResult,
+      conversationId: conversation.id
+    };
   }
 
   if (toolCall.name === "bookAppointment") {
@@ -42,11 +97,22 @@ export const handleAgentMessage = async (message: string) => {
 
     const appointment = await prisma.appointment.create({ data: parsed.data });
 
+    const confirmation = `Appointment booked for ${appointment.service} on ${appointment.date} at ${appointment.time}.`;
+
+    await prisma.message.create({
+      data: {
+        conversationId: conversation.id,
+        role: "assistant",
+        content: confirmation
+      },
+    });
+
     return {
       type: "tool",
       tool: "bookAppointment",
-      text: `Appointment booked for ${appointment.service} on ${appointment.date} at ${appointment.time}.`,
+      text: confirmation,
       appointment,
+      conversationId: conversation.id,
     };
   }
 
