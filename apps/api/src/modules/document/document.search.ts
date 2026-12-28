@@ -6,6 +6,7 @@ type SearchResult = {
     content: string;
     chunkIndex: number;
     documentId: string;
+    title: string;
     distance: number
 }
 
@@ -19,13 +20,15 @@ export const searchSimilarChunks = async (question: string) => {
 
     const result = await prisma.$queryRaw<SearchResult[]>`
     SELECT
-    id,
-    content,
-    "chunkIndex",
-    "documentId",
-    embedding <=> ${vectorText}::vector AS distance
-    FROM "Chunk"
-    WHERE embedding IS NOT NULL
+    c.id,
+    c.content,
+    c."chunkIndex",
+    c."documentId",
+    d.title,
+    c.embedding <=> ${vectorText}::vector AS distance
+    FROM "Chunk" c
+    JOIN "Document" d ON d.id = c."documentId"
+    WHERE c.embedding IS NOT NULL
     ORDER BY distance ASC
     LIMIT 3`;
 

@@ -5,7 +5,8 @@ import { searchSimilarChunks } from "./document.search.js";
 const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
 
 export const askDocument = async (question: string) => {
-  const chunks = await searchSimilarChunks(question);
+  const allChunks = await searchSimilarChunks(question);
+  const chunks = allChunks.filter((chunk) => chunk.distance < 0.45);
 
   if (chunks.length === 0) {
     return {
@@ -31,8 +32,9 @@ export const askDocument = async (question: string) => {
   return {
     answer: response.text,
     sources: chunks.map((chunk) => ({
+      title: chunk.title,
       chunkIndex: chunk.chunkIndex,
-      documentId: chunk.documentId,
+      snippet: chunk.content.slice(0, 160),
       distance: chunk.distance,
     })),
   };
