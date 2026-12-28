@@ -24,6 +24,12 @@ const executeTool = async (toolCall: any, message: string) => {
       return { tool: "bookAppointment", error: "Missing or invalid service, date, or time." };
     }
 
+    const appointmentDateTime = new Date(`${parsed.data.date}T${parsed.data.time}:00`);
+
+    if (appointmentDateTime < new Date()) {
+      return { tool: "bookAppointment", error: "Appointment date and time is in the past. Ask user for future date and time." };
+    }
+
     const existing = await prisma.appointment.findFirst({
       where: { date: parsed.data.date, time: parsed.data.time, status: "BOOKED" },
     });
@@ -51,11 +57,13 @@ export const handleAgentMessage = async (
     return { type: "text", text: "Conversation not found." };
   }
 
-  const previousMessages = await prisma.message.findMany({
+  const recentMessages = await prisma.message.findMany({
     where: { conversationId: conversation.id },
-    orderBy: { createdAt: "asc" },
+    orderBy: { createdAt: "desc" },
     take: 10,
   });
+
+  const previousMessages = recentMessages.reverse();
 
   await prisma.message.create({
     data: { conversationId: conversation.id, role: "user", content: message },

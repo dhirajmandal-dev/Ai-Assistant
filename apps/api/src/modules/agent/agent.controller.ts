@@ -8,6 +8,10 @@ export const agentChatController = async (req: Request, res: Response) => {
     return res.status(400).json({ error: "Message is required" });
   }
 
+  if (message.length > 1000) {
+    return res.status(400).json({ error: "Message is too long. Maximum 1000 characters." });
+  }
+
   try {
     const result = await handleAgentMessage(
       message,
