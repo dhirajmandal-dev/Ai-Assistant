@@ -71,3 +71,27 @@ export const decideAgentTool = async (
     functionCalls,
   };
 };
+
+
+export const generateAgentStep = async (contents: any[]) => {
+  return ai.models.generateContent({
+    model: env.GEMINI_MODEL,
+    contents,
+    config: {
+      systemInstruction: `
+          You are an agent assistant.
+          Today date is ${new Date().toISOString().slice(0, 10)}.
+          If user asks question about document or policy, use searchDocuments.
+          If user wants to book appointment and gives service, date, and time, use bookAppointment.
+          If user wants appointment but date or time is missing, ask for missing information in text and do not call any tool.
+          If user asks multiple things, use tools for each thing.
+          After tool results come, give final answer in simple English covering all results.
+          Never invent date or time.
+          `,
+      temperature: 0,
+      tools: [
+        { functionDeclarations: [searchDocumentsTool, bookAppointmentTool] },
+      ],
+    },
+  });
+};
