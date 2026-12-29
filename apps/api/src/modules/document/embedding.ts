@@ -8,7 +8,7 @@ export const generateEmbedding = async (
     taskType: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY" = "RETRIEVAL_DOCUMENT"
 ) => {
     const response = await ai.models.embedContent({
-        model: env.GEMINI_EMBeDDING_MODEL,
+        model: env.GEMINI_EMBEDDING_MODEL,
         contents: test,
         config: {
             outputDimensionality: 768,

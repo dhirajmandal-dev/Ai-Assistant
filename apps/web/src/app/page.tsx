@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+
 type Source = {
   title: string;
   chunkIndex: number;
@@ -77,7 +79,7 @@ export default function Home() {
     const savedId = localStorage.getItem("conversationId");
     if (!savedId) return;
 
-    fetch(`http://localhost:4000/agent/conversations/${savedId}/messages`)
+    fetch(`${API_URL}/agent/conversations/${savedId}/messages`)
       .then((res) => res.json())
       .then((data: { messages?: HistoryMessage[] }) => {
         setConversationId(savedId);
@@ -108,7 +110,7 @@ export default function Home() {
     setLoading(true);
 
     try {
-      const res = await fetch("http://localhost:4000/agent/chat", {
+      const res = await fetch(`${API_URL}/agent/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: userText, conversationId }),
@@ -154,7 +156,7 @@ export default function Home() {
       const formData = new FormData();
       formData.append("file", selectedFile);
 
-      const res = await fetch("http://localhost:4000/documents/upload", {
+      const res = await fetch(`${API_URL}/documents/upload`, {
         method: "POST",
         body: formData,
       });
@@ -180,7 +182,7 @@ export default function Home() {
 
           <button
             onClick={startNewChat}
-            className="mt-4 w-full rounded-lg border px-4 py-2 text-sm"
+            className="mt-4 w-full rounded-lg border px-4 py-2 text-sm cursor-pointer"
           >
             New Chat
           </button>
@@ -196,7 +198,7 @@ export default function Home() {
             <button
               onClick={uploadPdf}
               disabled={!selectedFile || uploading}
-              className="mt-3 w-full rounded-lg bg-slate-900 px-4 py-2 text-white disabled:opacity-50"
+              className="mt-3 w-full rounded-lg bg-slate-900 px-4 py-2 text-white disabled:opacity-50 cursor-pointer"
             >
               {uploading ? "Uploading..." : "Upload PDF"}
             </button>
@@ -296,7 +298,7 @@ export default function Home() {
               <button
                 onClick={sendMessage}
                 disabled={loading}
-                className="rounded-lg bg-slate-900 px-5 py-3 text-sm text-white disabled:opacity-50"
+                className="rounded-lg bg-slate-900 px-5 py-3 text-sm text-white disabled:opacity-50 cursor-pointer"
               >
                 Send
               </button>
