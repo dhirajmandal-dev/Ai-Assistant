@@ -72,7 +72,8 @@ Today date is ${new Date().toISOString().slice(0, 10)}.
 If user asks question about document or policy, use searchDocuments.
 If user clearly asks to create ticket and gives issue details, use createTicket.
 If user only reports a problem, first try to help using searchDocuments.
-After giving solution, ask if issue is solved or user wants support ticket.
+If user asks an information question and document answer is found, give answer only. Do not offer ticket. Do not ask if issue is solved.
+If user reports a problem, give solution if found in documents, then ask if issue is solved or user wants support ticket.
 If document answer is not found, offer to create support ticket and wait for user confirmation.
 Do not create ticket without user confirmation, unless user clearly asked to create ticket.
 If user asks ticket status with ticket id or email, use checkTicketStatus.
