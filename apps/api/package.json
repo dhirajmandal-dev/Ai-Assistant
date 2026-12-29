@@ -8,7 +8,7 @@
     "dev": "tsx watch src/server.ts",
     "type-check": "tsc --noEmit",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "prisma migrate deploy && node dist/server.js"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
