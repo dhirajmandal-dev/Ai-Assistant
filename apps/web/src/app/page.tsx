@@ -293,8 +293,7 @@ export default function Home() {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && sendMessage()}
                 placeholder="Ask question or report problem..."
-                className="flex-1 rounded-lg border px-4 py-3 text-sm text-slate-900 
-                placeholder:text-slate-400 outline-none focus:border-slate-900"
+                className="flex-1 rounded-lg border px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900"
               />
               <button
                 onClick={sendMessage}
