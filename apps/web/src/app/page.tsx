@@ -79,7 +79,7 @@ export default function Home() {
     const savedId = localStorage.getItem("conversationId");
     if (!savedId) return;
 
-    fetch(`${API_URL}/agent/conversations/${savedId}/messages`)
+    fetch(`${API_URL}/api/v1/agent/conversations/${savedId}/messages`)
       .then((res) => res.json())
       .then((data: { messages?: HistoryMessage[] }) => {
         setConversationId(savedId);
@@ -110,7 +110,7 @@ export default function Home() {
     setLoading(true);
 
     try {
-      const res = await fetch(`${API_URL}/agent/chat`, {
+      const res = await fetch(`${API_URL}/api/v1/agent/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: userText, conversationId }),
@@ -156,7 +156,7 @@ export default function Home() {
       const formData = new FormData();
       formData.append("file", selectedFile);
 
-      const res = await fetch(`${API_URL}/documents/upload`, {
+      const res = await fetch(`${API_URL}/api/v1/documents/upload`, {
         method: "POST",
         body: formData,
       });
@@ -193,7 +193,7 @@ export default function Home() {
               type="file"
               accept="application/pdf"
               onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-              className="mt-3 w-full text-sm text-slate-900"
+              className="mt-3 w-full text-sm text-slate-900 cursor-pointer"
             />
             <button
               onClick={uploadPdf}
