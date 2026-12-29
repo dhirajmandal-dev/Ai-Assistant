@@ -1,3 +1,8 @@
-cat packages/shared/package.json
-ls packages/shared/src
-grep -rn "ai-assistant/shared" apps/api/src apps/web/src
+{
+  "name": "ai-assistant",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}
