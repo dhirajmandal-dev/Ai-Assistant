@@ -130,3 +130,11 @@ export const handleAgentMessage = async (
     conversationId: conversation.id,
   };
 };
+
+export const getConversationMessages = async (conversationId: string) => {
+  return prisma.message.findMany({
+    where: { conversationId },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, role: true, content: true, createdAt: true },
+  });
+};
