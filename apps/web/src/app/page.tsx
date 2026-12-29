@@ -182,7 +182,7 @@ export default function Home() {
 
           <button
             onClick={startNewChat}
-            className="mt-4 w-full rounded-lg border px-4 py-2 text-sm cursor-pointer"
+            className="mt-4 w-full rounded-lg border px-4 py-2 text-sm text-slate-900 cursor-pointer"
           >
             New Chat
           </button>
@@ -193,7 +193,7 @@ export default function Home() {
               type="file"
               accept="application/pdf"
               onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-              className="mt-3 w-full text-sm"
+              className="mt-3 w-full text-sm text-slate-900"
             />
             <button
               onClick={uploadPdf}
@@ -293,7 +293,8 @@ export default function Home() {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && sendMessage()}
                 placeholder="Ask question or report problem..."
-                className="flex-1 rounded-lg border px-4 py-3 text-sm outline-none focus:border-slate-900"
+                className="flex-1 rounded-lg border px-4 py-3 text-sm text-slate-900 
+                placeholder:text-slate-400 outline-none focus:border-slate-900"
               />
               <button
                 onClick={sendMessage}
