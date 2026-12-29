@@ -77,11 +77,10 @@ export default function Home() {
     const savedId = localStorage.getItem("conversationId");
     if (!savedId) return;
 
-    setConversationId(savedId);
-
     fetch(`http://localhost:4000/agent/conversations/${savedId}/messages`)
       .then((res) => res.json())
       .then((data: { messages?: HistoryMessage[] }) => {
+        setConversationId(savedId);
         if (data.messages?.length) {
           setMessages(
             data.messages.map((item) => ({
