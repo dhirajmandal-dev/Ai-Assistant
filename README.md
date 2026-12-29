@@ -73,8 +73,12 @@ Backend needs a `.env` file in `apps/api`:
 
 DATABASE_URL=
 GEMINI_API_KEY=
-FRONTEND_URL=http://localhost:3000
 PORT=4000
+
+Optional, defaults are used if not set:
+
+GEMINI_MODEL=gemini-3.5-flash-lite
+FRONTEND_URL=http://localhost:3000
 
 Frontend needs `.env.local` in `apps/web`:
 
